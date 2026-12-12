@@ -4,6 +4,7 @@
 Uso: python3 tools/build_landing.py
 Depois publique com: npx wrangler pages deploy landing --project-name rootinie
 """
+import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "landing"
@@ -117,8 +118,14 @@ EN = dict(
 )
 
 
+def v(path: str) -> str:
+    """Endereço com a versão do arquivo, para o navegador não usar uma cópia antiga."""
+    digest = hashlib.sha1((ROOT / path.lstrip("/")).read_bytes()).hexdigest()[:8]
+    return f"{path}?v={digest}"
+
+
 def page(t: dict) -> str:
-    img = lambda name: f'/img/capi-{name}.png'
+    img = lambda name: v(f'/img/capi-{name}.png')
     strip = "".join(f"<span>{s}</span>" for s in t["strip"] * 4)
     day = "".join(
         f'''<article class="card reveal" style="transition-delay:{i * 70}ms">
@@ -153,22 +160,22 @@ def page(t: dict) -> str:
 <meta property="og:title" content="{t["title"]}">
 <meta property="og:description" content="{t["description"]}">
 <meta property="og:type" content="website">
-<meta property="og:image" content="/img/icon.png">
+<meta property="og:image" content="https://rootinie.pages.dev/img/icon.png">
 <meta name="theme-color" content="#f6f0e4">
 <link rel="alternate" hreflang="pt-BR" href="/">
 <link rel="alternate" hreflang="en" href="/en/">
 <link rel="alternate" hreflang="x-default" href="/">
-<link rel="icon" type="image/png" href="/favicon.png">
-<link rel="apple-touch-icon" href="/img/icon.png">
+<link rel="icon" type="image/png" href="{v("/favicon.png")}">
+<link rel="apple-touch-icon" href="{v("/img/icon.png")}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="{v("/styles.css")}">
 </head>
 <body>
 
 <header class="wrap nav">
-  <a class="brand" href="{"/en/" if t["lang"] == "en" else "/"}"><img src="/img/icon.png" alt="" width="44" height="44">Rootinie</a>
+  <a class="brand" href="{"/en/" if t["lang"] == "en" else "/"}"><img src="{v("/img/icon.png")}" alt="" width="44" height="44">Rootinie</a>
   <nav class="nav-links">
     <a href="#dia">{t["nav_how"]}</a>
     <a href="#capi">{t["nav_capi"]}</a>
