@@ -293,7 +293,7 @@ def page(t: dict) -> str:
 
 <div class="final" id="download">
   <div class="wrap">
-    <img class="breathe" src="{img("dormindo")}" alt="" width="230" height="230" loading="lazy">
+    <div class="final-capi"><img class="breathe" src="{img("sentada")}" alt="" width="230" height="230" loading="lazy"></div>
     <h2>{t["final_title"]}</h2>
     <a class="btn btn-light" href="{RELEASES}">{APPLE}{t["download"]}</a>
     <p>{t["final_note"]}</p>

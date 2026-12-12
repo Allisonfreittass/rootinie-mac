@@ -199,7 +199,8 @@ section { padding: 110px 0; }
 
 .final { background: var(--night); color: var(--cream); padding: 100px 0 40px; text-align: center; }
 .final .wrap { display: grid; gap: 24px; justify-items: center; }
-.final img { width: 230px; }
+.final-capi { width: 230px; aspect-ratio: 1; border-radius: 50%; background: var(--moss-soft); border: var(--line); box-shadow: var(--lift); display: grid; place-items: center; overflow: hidden; }
+.final-capi img { width: 92%; margin-top: 8%; }
 .final p { color: var(--night-muted); font-weight: 700; font-size: 14px; }
 footer { display: flex; gap: 24px; align-items: center; margin-top: 70px; padding-top: 28px; border-top: 1px solid rgba(255, 255, 255, .12); width: 100%; font-weight: 700; font-size: 14px; color: var(--night-muted); }
 footer .brand { font-size: 20px; color: var(--cream); margin-right: auto; }
