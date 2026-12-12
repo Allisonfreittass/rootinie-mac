@@ -7,9 +7,9 @@ Depois publique com: npx wrangler pages deploy landing --project-name rootinie
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "landing"
-RELEASES = "https://github.com/Allisonfreittass/rootinie/releases/latest"
+RELEASES = "https://github.com/Allisonfreittass/rootinie-mac/releases/latest/download/Rootinie-macOS.zip"
 COFFEE = "https://buymeacoffee.com/allisonfreittass"
-GITHUB = "https://github.com/Allisonfreittass/rootinie"
+GITHUB = "https://github.com/Allisonfreittass/rootinie-mac"
 
 APPLE = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.9-3-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 6.9 1.2 9.1.8 1.1 1.7 2.3 2.8 2.3 1.1 0 1.6-.7 3-.7s1.8.7 3 .7c1.2 0 2-1.1 2.8-2.2.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.4-.9-2.4-3.6zM14.1 5.6c.6-.8 1.1-1.8.9-2.9-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1.1.1 2.1-.5 2.8-1.3z"/></svg>')
 SPARK = '<svg class="spark" viewBox="0 0 24 24" style="{style}" aria-hidden="true"><path d="M12 1c.6 5.6 4.4 9.4 10 10-5.6.6-9.4 4.4-10 10-.6-5.6-4.4-9.4-10-10C7.6 10.4 11.4 6.6 12 1z" fill="currentColor" stroke="#2b2622" stroke-width="1.5"/></svg>'
@@ -55,7 +55,8 @@ PT = dict(
              ("🙅", "Sem anúncios", "E sem vender dado nenhum."),
              ("🪶", "Levinho", "App nativo em Swift, que quase não gasta bateria.")],
     faq_title="Perguntas",
-    faq=[("É gratuito?", "Sim. O Rootinie é gratuito. Se quiser apoiar, tem o Buy Me a Coffee no rodapé."),
+    faq=[("O Mac diz que não pode abrir o app. E agora?", "Na primeira vez, o macOS bloqueia apps baixados fora da App Store. Abra Ajustes do Sistema › Privacidade e Segurança, role até o aviso do Rootinie e clique em “Abrir Mesmo Assim”. Isso só precisa ser feito uma vez."),
+         ("É gratuito?", "Sim. O Rootinie é gratuito. Se quiser apoiar, tem o Buy Me a Coffee no rodapé."),
          ("Funciona no Windows ou no Linux?", "A versão nova é feita para o Mac, em Swift, para ser leve e nativa."),
          ("Ele vai me interromper no meio de uma reunião?", "Não se você estiver em modo foco. E ele pausa sozinho quando você se afasta do Mac."),
          ("Dá para mudar horários e intervalos?", "Sim: o horário do bom dia e do fim do dia, o intervalo de cada pausa, os fins de semana e o som.")],
@@ -105,7 +106,8 @@ EN = dict(
              ("🙅", "No ads", "And no selling of any data."),
              ("🪶", "Lightweight", "A native Swift app that barely touches your battery.")],
     faq_title="FAQ",
-    faq=[("Is it free?", "Yes. Rootinie is free. If you’d like to support it, there’s Buy Me a Coffee in the footer."),
+    faq=[("My Mac says it can’t open the app. What now?", "The first time, macOS blocks apps downloaded outside the App Store. Open System Settings › Privacy & Security, scroll to the Rootinie notice and click “Open Anyway”. You only need to do this once."),
+         ("Is it free?", "Yes. Rootinie is free. If you’d like to support it, there’s Buy Me a Coffee in the footer."),
          ("Does it work on Windows or Linux?", "The new version is built for the Mac, in Swift, to be light and native."),
          ("Will it interrupt me in a meeting?", "Not if you’re in focus mode. And it pauses on its own when you step away."),
          ("Can I change times and intervals?", "Yes: when your day starts and ends, each break’s interval, weekends and sound.")],
