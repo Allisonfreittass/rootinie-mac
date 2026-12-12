@@ -321,6 +321,7 @@ struct WindowChrome: ViewModifier {
     var background: Color = Palette.window
 
     func body(content: Content) -> some View {
+        #if os(macOS)
         content
             .padding(.horizontal, 24)
             .padding(.top, 36)
@@ -328,6 +329,20 @@ struct WindowChrome: ViewModifier {
             .frame(width: width)
             .background(background)
             .foregroundStyle(Palette.textPrimary)
+        #else
+        // No iPhone a tela é uma folha: largura toda, rolagem e fundo até as bordas.
+        ScrollView {
+            content
+                .padding(.horizontal, 22)
+                .padding(.top, 28)
+                .padding(.bottom, 24)
+                .frame(maxWidth: width)
+                .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(background.ignoresSafeArea())
+        .foregroundStyle(Palette.textPrimary)
+        #endif
     }
 }
 

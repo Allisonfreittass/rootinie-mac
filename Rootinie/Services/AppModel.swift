@@ -1,5 +1,7 @@
+#if os(macOS)
 import AppKit
 import CoreGraphics
+#endif
 import Foundation
 import Observation
 import SwiftUI
@@ -10,7 +12,11 @@ final class AppModel {
     let prefs = Preferences()
     let store = Store()
     @ObservationIgnored let notifier = Notifier()
+    #if os(macOS)
     @ObservationIgnored let windows = WindowPresenter()
+    #else
+    let windows = WindowPresenter()
+    #endif
 
     private(set) var now = Date()
     private(set) var focusUntil: Date?
@@ -34,16 +40,25 @@ final class AppModel {
         notifier.onAction = { [weak self] action, kind in
             self?.handleNotification(action: action, kind: kind)
         }
+        notifier.onOpen = { [weak self] window in
+            self?.windows.show(window)
+        }
+        #if os(iOS)
+        // No iPhone o "uso contínuo" começa no início do expediente.
+        let start = DayKey.at(minutes: prefs.morningMinutes, on: now)
+        if start < now, !isOffDay { activeSince = start }
+        #endif
         notifier.setUp()
 
         loop = Task { [weak self] in
-            #if DEBUG
+            #if DEBUG && os(macOS)
             // Ex.: open Rootinie.app --args -preview morning  (morning | endOfDay | today | water | eyes | breathe)
             if let preview = UserDefaults.standard.string(forKey: "preview") {
                 self?.openPreview(preview)
             }
             #endif
             _ = await self?.notifier.requestAuthorization()
+            self?.rescheduleReminders()
             try? await Task.sleep(for: .seconds(2))
             self?.evaluateRoutine()
             while !Task.isCancelled {
@@ -129,6 +144,7 @@ final class AppModel {
         focusStartedAt = now
         focusUntil = now.addingTimeInterval(TimeInterval(prefs.focusMinutes * 60))
         persistFocus()
+        planNotifications()
     }
 
     func endFocus(finished: Bool) {
@@ -136,6 +152,7 @@ final class AppModel {
         focusStartedAt = nil
         persistFocus()
         nextDue = [:]
+        planNotifications()
         if finished { windows.show(.breakSession(.breathe)) }
     }
 
@@ -147,12 +164,14 @@ final class AppModel {
         if action == .done {
             activeSince = now
             nextDue[kind] = now.addingTimeInterval(interval(kind))
+            planNotifications()
         }
     }
 
     func snooze(_ kind: BreakKind, minutes: Int = 15) {
         logBreak(kind, .snoozed)
         nextDue[kind] = now.addingTimeInterval(TimeInterval(minutes * 60))
+        planNotifications()
     }
 
     func adjustWater(_ delta: Int) {
@@ -170,6 +189,56 @@ final class AppModel {
 
     func rescheduleReminders() {
         nextDue = [:]
+        planNotifications()
+    }
+
+    /// Chamado quando o app volta para a frente (no iPhone).
+    func becameActive() {
+        now = Date()
+        planNotifications()
+        evaluateRoutine()
+    }
+
+    /// No iPhone o app não roda em segundo plano: os avisos dos próximos dias são agendados
+    /// de uma vez e refeitos sempre que algo muda. No Mac os lembretes saem na hora, pelo relógio.
+    func planNotifications() {
+        #if os(iOS)
+        var plan: [Notifier.Planned] = []
+        var due: [BreakKind: Date] = [:]
+        let cal = DayKey.calendar
+        let morningShown = defaults.string(forKey: "morningShown")
+        for offset in 0..<3 {
+            guard let day = cal.date(byAdding: .day, value: offset, to: now) else { continue }
+            if prefs.skipWeekends && DayKey.isWeekend(day) { continue }
+            let start = DayKey.at(minutes: prefs.morningMinutes, on: day)
+            let end = DayKey.at(minutes: prefs.endOfDayMinutes, on: day)
+            let key = DayKey.key(day)
+            if start > now, morningShown != key { plan.append(.init(kind: .morning, date: start)) }
+            if end > now, store.entries[key]?.mood == nil { plan.append(.init(kind: .endOfDay, date: end)) }
+
+            for kind in BreakKind.allCases where prefs.isEnabled(kind) {
+                let step = interval(kind)
+                var t: Date
+                if offset == 0, let next = nextDue[kind] {
+                    t = next
+                } else {
+                    t = max(start, offset == 0 ? now : start).addingTimeInterval(step)
+                }
+                while t < end {
+                    let blocked = focusUntil.map { t < $0 } ?? false
+                    if t > now, !blocked {
+                        plan.append(.init(kind: .breakTime(kind), date: t))
+                        if due[kind] == nil { due[kind] = t }
+                    }
+                    t = t.addingTimeInterval(step)
+                }
+            }
+        }
+        if let until = focusUntil, until > now { plan.append(.init(kind: .focusDone, date: until)) }
+        nextDue = due
+        let sound = prefs.sound
+        Task { await notifier.replacePlanned(plan, sound: sound) }
+        #endif
     }
 
     // MARK: - Relógio
@@ -182,6 +251,10 @@ final class AppModel {
     }
 
     private func tick() {
+        #if os(iOS)
+        evaluateRoutine()
+        return
+        #else
         let idle = Self.idleSeconds()
         if idle < Self.idleResetSeconds {
             store.update(todayKey) { $0.screenTimeSec += Self.tickSeconds }
@@ -190,6 +263,7 @@ final class AppModel {
         }
         evaluateRoutine()
         evaluateReminders(idle: idle)
+        #endif
     }
 
     private var isOffDay: Bool { prefs.skipWeekends && DayKey.isWeekend(now) }
@@ -251,7 +325,7 @@ final class AppModel {
         TimeInterval(prefs.interval(kind) * 60)
     }
 
-    #if DEBUG
+    #if DEBUG && os(macOS)
     private func openPreview(_ name: String) {
         switch name {
         case "snapshot": snapshotAll()
@@ -291,9 +365,11 @@ final class AppModel {
         defaults.set(focusStartedAt, forKey: "focusStartedAt")
     }
 
+    #if os(macOS)
     /// Segundos desde o último uso de teclado, mouse ou trackpad.
     private static func idleSeconds() -> Double {
         guard let any = CGEventType(rawValue: ~0) else { return 0 }
         return CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: any)
     }
+    #endif
 }

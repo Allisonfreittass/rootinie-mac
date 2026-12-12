@@ -3,7 +3,9 @@ import SwiftUI
 /// Painel "hoje": abre ao clicar na capi da barra de menu.
 struct TodayPanel: View {
     @Environment(AppModel.self) private var model
+    #if os(macOS)
     @Environment(\.openSettings) private var openSettings
+    #endif
 
     @State private var editingFocus = false
     @State private var focusDraft = ""
@@ -27,8 +29,15 @@ struct TodayPanel: View {
             stats.entrance(3)
             footer.entrance(4)
         }
+        #if os(macOS)
         .padding(18)
         .frame(width: 360)
+        #else
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
+        #endif
         .background(Palette.window)
         .foregroundStyle(Palette.textPrimary)
         .animation(Motion.settle, value: model.isFocusing)
@@ -153,7 +162,9 @@ struct TodayPanel: View {
                 Spacer()
                 if let next = model.nextReminder, !model.isFocusing {
                     let minutes = max(1, Int(next.date.timeIntervalSince(model.now) / 60))
-                    Text("Próxima: \(next.kind.name) em \(Fmt.minutes(minutes))")
+                    Text(DayKey.calendar.isDate(next.date, inSameDayAs: model.now)
+                         ? "Próxima: \(next.kind.name) em \(Fmt.minutes(minutes))"
+                         : "Próxima: \(next.date.formatted(.dateTime.weekday(.wide).hour().minute()))")
                         .font(.rCallout)
                         .foregroundStyle(Palette.textSecondary)
                         .contentTransition(.numericText())
@@ -177,7 +188,11 @@ struct TodayPanel: View {
 
     private var stats: some View {
         HStack(spacing: 0) {
+            #if os(macOS)
             stat(symbol: "display", value: Fmt.duration(model.today.screenTimeSec), label: "de tela")
+            #else
+            stat(symbol: "sun.horizon", value: Fmt.hhmm(model.prefs.morningMinutes), label: "início do dia")
+            #endif
             stat(symbol: "checkmark", value: "\(model.breaksDone())", label: model.breaksDone() == 1 ? "pausa feita" : "pausas feitas")
             stat(symbol: "moon", value: Fmt.hhmm(model.prefs.endOfDayMinutes), label: "fim do dia")
         }
@@ -200,6 +215,7 @@ struct TodayPanel: View {
     // MARK: Rodapé
 
     private var footer: some View {
+        #if os(macOS)
         HStack(spacing: 2) {
             IconButton(symbol: "gearshape", help: "Ajustes…") {
                 openSettings()
@@ -212,6 +228,11 @@ struct TodayPanel: View {
             Button("Encerrar o dia 🌙") { model.windows.show(.endOfDay) }
                 .buttonStyle(.r(.secondary))
         }
+        #else
+        Button("Encerrar o dia 🌙") { model.windows.show(.endOfDay) }
+            .buttonStyle(.r(.secondary, fullWidth: true))
+            .padding(.top, 4)
+        #endif
     }
 }
 
@@ -251,11 +272,11 @@ private struct BreakTile: View {
 
 /// Cores fixas do "modo noite" (foco e boa noite): ficam iguais no claro e no escuro.
 enum Night {
-    static let bg = Color(nsColor: NSColor(hex: 0x2E3B33))
-    static let raised = Color(nsColor: NSColor(hex: 0x3A4A40))
-    static let accent = Color(nsColor: NSColor(hex: 0xA9D1BA))
-    static let text = Color(nsColor: NSColor(hex: 0xFFFCF6))
-    static let muted = Color(nsColor: NSColor(hex: 0xC9D6CC))
+    static let bg = Color(hex: 0x2E3B33)
+    static let raised = Color(hex: 0x3A4A40)
+    static let accent = Color(hex: 0xA9D1BA)
+    static let text = Color(hex: 0xFFFCF6)
+    static let muted = Color(hex: 0xC9D6CC)
 }
 
 struct NightProgress: View {

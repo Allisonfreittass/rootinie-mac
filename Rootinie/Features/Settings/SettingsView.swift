@@ -1,3 +1,4 @@
+#if os(macOS)
 import ServiceManagement
 import SwiftUI
 
@@ -226,3 +227,4 @@ private struct AboutSettings: View {
         .padding()
     }
 }
+#endif
