@@ -9,7 +9,19 @@ import UIKit
 
 extension Color {
     /// Cor fixa a partir de um hexadecimal (0xRRGGBB).
-    init(hex: UInt32) {
+    #if os(macOS)
+    nonisolated private static func platformColor(_ hex: UInt32) -> NSColor {
+        NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+    #else
+    nonisolated private static func platformColor(_ hex: UInt32) -> UIColor {
+        UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+    #endif
+
+    nonisolated init(hex: UInt32) {
         self.init(.sRGB,
                   red: Double((hex >> 16) & 0xFF) / 255,
                   green: Double((hex >> 8) & 0xFF) / 255,
@@ -17,14 +29,16 @@ extension Color {
     }
 
     /// Cor que troca sozinha entre o modo claro e o escuro do sistema.
-    static func rootinie(light: UInt32, dark: UInt32) -> Color {
+    /// As cores claras e escuras são resolvidas pelo sistema, às vezes fora da
+    /// thread principal: por isso o cálculo não depende de nenhum ator.
+    nonisolated static func rootinie(light: UInt32, dark: UInt32) -> Color {
         #if os(macOS)
-        Color(nsColor: NSColor(name: nil) { appearance in
-            NSColor(Color(hex: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light))
+        Color(nsColor: NSColor(name: nil) { @Sendable appearance in
+            platformColor(appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light)
         })
         #else
-        Color(uiColor: UIColor { traits in
-            UIColor(Color(hex: traits.userInterfaceStyle == .dark ? dark : light))
+        Color(uiColor: UIColor { @Sendable traits in
+            platformColor(traits.userInterfaceStyle == .dark ? dark : light)
         })
         #endif
     }
